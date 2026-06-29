@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+paho-mqtt
+sqlalchemy
+psycopg2-binary
+pydantic
+requests
+sendgrid
+python-dotenv

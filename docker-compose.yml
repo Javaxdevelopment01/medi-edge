@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mosquitto_broker
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15
+    container_name: postgres_db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mediedge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-medisecure}
+      POSTGRES_DB: ${POSTGRES_DB:-mediedgedb}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  backend:
+    build: 
+      context: ./backend
+    container_name: mediedge_backend
+    ports:
+      - "8000:8000"
+    environment:
+      - QWEN_API_KEY=${QWEN_API_KEY}
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY}
+      - SENDER_EMAIL=${SENDER_EMAIL}
+      - DOCTOR_EMAIL=${DOCTOR_EMAIL}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-mediedge}:${POSTGRES_PASSWORD:-medisecure}@postgres:5432/${POSTGRES_DB:-mediedgedb}
+      - MQTT_BROKER=mosquitto
+      - MQTT_PORT=1883
+    depends_on:
+      - postgres
+      - mosquitto
+    restart: unless-stopped
+
+  frontend:
+    build: 
+      context: ./frontend
+    container_name: mediedge_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
